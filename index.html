@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Street Tuning 3D v5 - Offline Race Edition</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; user-select: none; -webkit-user-select: none; }
+    body { overflow: hidden; background: #05050a; color: #fff; touch-action: none; }
+    canvas { display: block; width: 100vw; height: 100vh; }
+
+    /* Barra superior */
+    .top-bar {
+      position: fixed;
+      top: 8px;
+      left: 8px;
+      right: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      z-index: 20;
+      gap: 6px;
+    }
+    .left-badges {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      pointer-events: auto;
+      min-width: 0;
+    }
+    .badge {
+      background: rgba(10, 12, 22, 0.86);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      padding: 6px 8px;
+      border-radius: 10px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: #00f0ff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 34vw;
+    }
+    .money-badge {
+      background: rgba(16, 18, 12, 0.88);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 204, 0, 0.48);
+      padding: 6px 8px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 900;
+      color: #ffd84d;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+    }
+    .actions { display: flex; gap: 4px; pointer-events: auto; flex-wrap: nowrap; justify-content: flex-end; }
+    .btn-top {
+      background: rgba(15, 18, 30, 0.88);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #fff;
+      padding: 6px 8px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-top.active {
+      border-color: #ff0055;
+      background: rgba(255, 0, 85, 0.34);
+      color: #ff85b3;
+    }
+    .btn-top.race-btn {
+      border-color: #00ff8c;
+      background: rgba(0, 255, 140, 0.2);
+      color: #80ffc4;
+    }
+    .btn-top.inf-on {
+      border-color: #ffcc00;
+      background: rgba(255, 204, 0, 0.28);
+      color: #ffe066;
+      box-shadow: 0 0 12px rgba(255, 204, 0, 0.35);
+    }
+    .btn-top.snd-on {
+      border-color: #00f0ff;
+      color: #00f0ff;
+    }
+
+    /* Painel com 5 Abas */
+    .panel {
+      position: fixed;
+      bottom: 10px;
+      left: 10px;
+      right: 10px;
+      max-width: 470px;
+      margin: 0 auto;
+      max-height: 60vh;
+      display: flex;
+      flex-direction: column;
+      background: rgba(10, 12, 20, 0.92);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 16px;
+      overflow: hidden;
+      z-index: 18;
+      transition: transform 0.28s ease, opacity 0.28s ease;
+    }
+    .panel.hidden { transform: translateY(125%); opacity: 0; pointer-events: none; }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      background: rgba(255,255,255,0.03);
+    }
+    .tab-btn {
+      padding: 10px 2px;
+      background: transparent;
+      border: none;
+      color: #8f98b2;
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+    }
+    .tab-btn.active {
+      color: #00f0ff;
+      border-bottom-color: #00f0ff;
+      background: rgba(0, 240, 255, 0.08);
+    }
+
+    .tab-content { padding: 13px; overflow-y: auto; display: none; }
+    .tab-content.active { display: block; }
+
+    .section { margin-bottom: 12px; }
+    .section:last-child { margin-bottom: 0; }
+    .label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: #aab2c8;
+      margin-bottom: 6px;
+      gap: 6px;
+    }
+    .btn-group-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+    .btn-group-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .btn-group-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+    .opt-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #e4e8f5;
+      padding: 8px 5px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .opt-btn.selected {
+      background: rgba(0, 240, 255, 0.22);
+      border-color: #00f0ff;
+      color: #00f0ff;
+    }
+    .opt-btn.gold-selected {
+      background: rgba(255, 204, 0, 0.24);
+      border-color: #ffcc00;
+      color: #ffe066;
+    }
+    .opt-btn.diff-facil.selected { background: rgba(0, 230, 118, 0.22); border-color: #00e676; color: #69f0ae; }
+    .opt-btn.diff-medio.selected { background: rgba(255, 204, 0, 0.22); border-color: #ffcc00; color: #ffe066; }
+    .opt-btn.diff-dificil.selected { background: rgba(255, 119, 0, 0.25); border-color: #ff7700; color: #ffb366; }
+    .opt-btn.diff-insano.selected { background: rgba(255, 23, 68, 0.28); border-color: #ff1744; color: #ff8099; }
+
+    .cta-start {
+      width: 100%;
+      padding: 11px;
+      border-radius: 10px;
+      border: 1px solid #00ff8c;
+      background: linear-gradient(90deg, rgba(0, 200, 120, 0.35), rgba(0, 240, 255, 0.3));
+      color: #fff;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 0 16px rgba(0, 255, 140, 0.25);
+    }
+
+    .stats-strip {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 9px;
+      padding: 7px 10px;
+      font-size: 11px;
+      color: #c5cde2;
+    }
+    .stats-strip strong { color: #00f0ff; }
+    .diff-info-box {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 8px;
+      padding: 7px 9px;
+      font-size: 11px;
+      color: #b7c0d8;
+      line-height: 1.35;
+      margin-top: 6px;
+    }
+
+    /* Loja & Upgrades */
+    .upgrade-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      border-radius: 10px;
+      padding: 9px 10px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .upg-info { flex: 1; min-width: 0; }
+    .upg-title { font-size: 12px; font-weight: 800; color: #fff; display: flex; align-items: center; gap: 6px; }
+    .upg-desc { font-size: 10px; color: #95a0bc; margin-top: 2px; }
+    .upg-bars { display: flex; gap: 3px; margin-top: 5px; }
+    .upg-pip {
+      height: 5px;
+      flex: 1;
+      border-radius: 3px;
+      background: rgba(255,255,255,0.14);
+    }
+    .upg-pip.filled { background: linear-gradient(90deg, #00f0ff, #00ff8c); box-shadow: 0 0 6px rgba(0,240,255,0.5); }
+    .upg-btn {
+      background: rgba(255, 204, 0, 0.22);
+      border: 1px solid #ffcc00;
+      color: #ffe066;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      min-width: 78px;
+      text-align: center;
+    }
+    .upg-btn.maxed {
+      background: rgba(0, 255, 140, 0.16);
+      border-color: #00ff8c;
+      color: #7dffbe;
+      cursor: default;
+    }
+    .upg-btn.cant-afford {
+      opacity: 0.48;
+      border-color: rgba(255, 255, 255, 0.22);
+      color: #aeb6cc;
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .coin-pack {
+      background: rgba(255, 204, 0, 0.08);
+      border: 1px solid rgba(255, 204, 0, 0.35);
+      border-radius: 10px;
+      padding: 8px;
+      text-align: center;
+      cursor: pointer;
+    }
+    .coin-pack-amt { font-size: 14px; font-weight: 900; color: #ffd84d; }
+    .coin-pack-sub { font-size: 10px; color: #b9c3dc; margin-top: 2px; }
+
+    .redeem-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 4px;
+    }
+    .redeem-input {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 8px;
+      padding: 8px 10px;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .redeem-input:focus { border-color: #00f0ff; }
+    .redeem-btn {
+      background: rgba(0, 240, 255, 0.22);
+      border: 1px solid #00f0ff;
+      color: #00f0ff;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .color-row, .toggle-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .swatch {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.3);
+      cursor: pointer;
+    }
+    input[type="color"] { width: 32px; height: 26px; border: none; background: transparent; cursor: pointer; }
+    input[type="range"] { width: 100%; accent-color: #00f0ff; }
+
+    /* HUD e Controles do Modo Pista / Corrida */
+    .drive-hud {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 12;
+      display: none;
+    }
+    .drive-hud.active { display: block; }
+
+    .warp-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(circle at center, transparent 42%, rgba(0, 240, 255, 0.22) 85%, rgba(255, 0, 128, 0.32) 100%);
+      transition: opacity 0.15s linear;
+    }
+
+    /* Pilha Lateral Esquerda de Notificações (nunca bloqueia o centro da pista) */
+    .side-notify-stack {
+      position: fixed;
+      top: 152px;
+      left: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+      pointer-events: none;
+      z-index: 22;
+      max-width: 56vw;
+    }
+    .side-notify-stack.free-pos { top: 54px; }
+
+    .curve-badge {
+      background: rgba(12, 16, 28, 0.86);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 170, 0, 0.5);
+      border-left: 3px solid #ffaa00;
+      color: #ffd066;
+      padding: 5px 10px;
+      border-radius: 9px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      opacity: 0;
+      transform: translateX(-16px);
+      transition: opacity 0.18s ease, transform 0.2s ease;
+    }
+    .curve-badge.show { opacity: 1; transform: translateX(0); }
+
+    .hud-toast {
+      background: rgba(8, 12, 24, 0.9);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(0, 240, 255, 0.45);
+      border-left: 3px solid #00f0ff;
+      color: #00f0ff;
+      padding: 6px 11px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      opacity: 0;
+      transform: translateX(-18px);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+      transition: opacity 0.18s ease, transform 0.2s ease;
+    }
+    .hud-toast.show { opacity: 1; transform: translateX(0); }
+    .hud-toast.crash { border-color: rgba(255, 34, 85, 0.55); border-left-color: #ff2255; color: #ff5577; }
+    .hud-toast.gold { border-color: rgba(255, 204, 0, 0.55); border-left-color: #ffcc00; color: #ffe066; }
+
+    /* Semáforo de Largada */
+    .countdown-overlay {
+      position: fixed;
+      top: 34%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.8);
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.15s ease, transform 0.15s ease;
+      z-index: 25;
+    }
+    .countdown-overlay.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    .countdown-lights {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      background: rgba(8, 10, 18, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      padding: 8px 14px;
+      border-radius: 14px;
+    }
+    .c-light {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #232736;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+    .c-light.red { background: #ff1744; box-shadow: 0 0 14px #ff1744; }
+    .c-light.green { background: #00ff8c; box-shadow: 0 0 18px #00ff8c; }
+    .countdown-text {
+      font-size: 56px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      text-shadow: 0 4px 24px rgba(0, 0, 0, 0.9);
+      color: #fff;
+    }
+    .countdown-sub {
+      font-size: 11px;
+      font-weight: 700;
+      color: #c7d2ee;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      background: rgba(8, 10, 18, 0.72);
+      padding: 4px 10px;
+      border-radius: 999px;
+      display: inline-block;
+      margin-top: 4px;
+    }
+
+    /* HUD de Corrida (Esquerda Superior) */
+    .race-box {
+      position: fixed;
+      top: 52px;
+      left: 10px;
+      background: rgba(8, 10, 18, 0.82);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 12px;
+      padding: 7px 11px;
+      min-width: 148px;
+      max-width: 172px;
+      display: none;
+    }
+    .race-box.active { display: block; }
+    .race-top-row { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+    .pos-val { font-size: 26px; font-weight: 900; line-height: 1; color: #ffcc00; }
+    .pos-total { font-size: 12px; font-weight: 700; color: #8c96b2; }
+    .diff-pill {
+      font-size: 9px;
+      font-weight: 800;
+      text-transform: uppercase;
+      padding: 2px 6px;
+      border-radius: 6px;
+      border: 1px solid rgba(255,255,255,0.2);
+      color: #e4e8f5;
+    }
+    .race-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      font-weight: 700;
+      color: #b7c2dc;
+      margin-top: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+    .race-prog-bg {
+      margin-top: 5px;
+      width: 100%;
+      height: 6px;
+      background: rgba(255,255,255,0.12);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .race-prog-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #00f0ff, #00ff8c);
+      transition: width 0.1s linear;
+    }
+    .gap-line {
+      margin-top: 4px;
+      font-size: 10px;
+      color: #8f9bb8;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Velocímetro (Direita Superior) */
+    .speed-box {
+      position: fixed;
+      top: 52px;
+      right: 10px;
+      background: rgba(8, 10, 18, 0.82);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 12px;
+      padding: 7px 11px;
+      text-align: right;
+      min-width: 132px;
+    }
+    .speed-top-row { display: flex; align-items: baseline; justify-content: flex-end; gap: 7px; }
+    .gear-badge {
+      font-size: 12px;
+      font-weight: 900;
+      color: #00f0ff;
+      background: rgba(0, 240, 255, 0.15);
+      border: 1px solid rgba(0, 240, 255, 0.4);
+      padding: 2px 5px;
+      border-radius: 6px;
+    }
+    .speed-val { font-size: 28px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; color: #fff; }
+    .speed-unit { font-size: 9px; letter-spacing: 0.9px; color: #8c96b2; margin-top: 2px; }
+    .mach-badge {
+      display: none;
+      font-size: 9px;
+      font-weight: 800;
+      color: #ffcc00;
+      letter-spacing: 0.8px;
+      margin-top: 2px;
+    }
+    .nos-bar-bg {
+      margin-top: 5px;
+      width: 100%;
+      height: 6px;
+      background: rgba(255,255,255,0.12);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .nos-bar-fill {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, #0099ff, #00f0ff);
+      box-shadow: 0 0 10px #00f0ff;
+      transition: width 0.08s linear;
+    }
+
+    /* Tela de Pódio / Resultado da Corrida */
+    .result-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 6, 14, 0.78);
+      backdrop-filter: blur(10px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 30;
+      padding: 16px;
+    }
+    .result-modal.show { display: flex; }
+    .result-card {
+      width: 100%;
+      max-width: 390px;
+      background: rgba(12, 16, 28, 0.96);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      border-radius: 18px;
+      padding: 18px;
+      text-align: center;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
+    }
+    .result-trophy { font-size: 42px; line-height: 1.1; }
+    .result-title { font-size: 22px; font-weight: 900; margin-top: 4px; letter-spacing: 0.6px; }
+    .result-sub { font-size: 12px; color: #9aa5c4; margin-top: 3px; }
+    .result-reward {
+      display: inline-block;
+      margin-top: 8px;
+      background: rgba(255, 204, 0, 0.16);
+      border: 1px solid rgba(255, 204, 0, 0.5);
+      color: #ffd84d;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 900;
+    }
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin: 12px 0;
+    }
+    .res-stat {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      padding: 8px;
+    }
+    .res-stat-lbl { font-size: 10px; text-transform: uppercase; color: #8c98b5; }
+    .res-stat-val { font-size: 15px; font-weight: 800; color: #fff; margin-top: 2px; }
+    .result-standings {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 12px;
+      text-align: left;
+      font-size: 11px;
+    }
+    .standing-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 3px 4px;
+      border-radius: 5px;
+      color: #c7d0e6;
+    }
+    .standing-row.me {
+      background: rgba(0, 240, 255, 0.18);
+      color: #00f0ff;
+      font-weight: 800;
+    }
+    .result-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .res-btn {
+      padding: 10px 8px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .res-btn.primary {
+      border-color: #00ff8c;
+      background: rgba(0, 255, 140, 0.25);
+      color: #b8ffde;
+    }
+    .res-btn.next {
+      border-color: #00f0ff;
+      background: rgba(0, 240, 255, 0.22);
+      color: #aef8ff;
+    }
+
+    /* Controles Touch */
+    .steer-pad {
+      position: fixed;
+      bottom: 20px;
+      left: 14px;
+      display: flex;
+      gap: 10px;
+      pointer-events: auto;
+    }
+    .pedal-pad {
+      position: fixed;
+      bottom: 20px;
+      right: 14px;
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      pointer-events: auto;
+    }
+    .pedal-col { display: flex; flex-direction: column; gap: 10px; }
+
+    .ctrl-btn {
+      width: 66px;
+      height: 66px;
+      border-radius: 16px;
+      background: rgba(14, 18, 30, 0.68);
+      backdrop-filter: blur(8px);
+      border: 2px solid rgba(255, 255, 255, 0.22);
+      color: #fff;
+      font-size: 22px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+    }
+    .ctrl-btn.pressed {
+      transform: scale(0.94);
+      background: rgba(0, 240, 255, 0.28);
+      border-color: #00f0ff;
+    }
+    .ctrl-gas {
+      width: 72px;
+      height: 110px;
+      font-size: 11px;
+      border-color: rgba(0, 255, 140, 0.45);
+    }
+    .ctrl-gas.pressed { background: rgba(0, 255, 140, 0.3); border-color: #00ff8c; }
+    .ctrl-drift {
+      width: 72px;
+      height: 56px;
+      font-size: 11px;
+      border-color: rgba(255, 0, 85, 0.5);
+    }
+    .ctrl-drift.pressed { background: rgba(255, 0, 85, 0.35); border-color: #ff0055; }
+    .ctrl-nos {
+      width: 72px;
+      height: 46px;
+      font-size: 11px;
+      border-color: rgba(0, 240, 255, 0.65);
+      color: #00f0ff;
+    }
+    .ctrl-nos.pressed { background: rgba(0, 240, 255, 0.4); color: #fff; }
+  </style>
+</head>
+<body>
+
+  <div class="top-bar">
+    <div class="left-badges">
+      <div id="cityBadge" class="badge">Tóquio Neon</div>
+      <div id="moneyBadge" class="money-badge" title="Abrir Loja">💰 $1.500</div>
+    </div>
+    <div class="actions">
+      <button id="btnSound" class="btn-top snd-on">🔊</button>
+      <button id="btnInfTop" class="btn-top">∞</button>
+      <button id="btnCam" class="btn-top" style="display:none">Câm</button>
+      <button id="btnDrive" class="btn-top race-btn">🏁 Correr</button>
+      <button id="btnMenu" class="btn-top active">Menu</button>
+    </div>
+  </div>
+
+  <!-- Pilha Lateral Esquerda (nunca bloqueia visão da pista) -->
+  <div id="sideNotifyStack" class="side-notify-stack free-pos">
+    <div id="curveBadge" class="curve-badge">↰ CURVA ESQ</div>
+    <div id="hudToast" class="hud-toast">RASPÃO! +NITRO</div>
+  </div>
+
+  <!-- HUD de Direção / Corrida -->
+  <div id="driveHud" class="drive-hud">
+    <div id="warpOverlay" class="warp-overlay"></div>
+
+    <!-- Semáforo de Largada -->
+    <div id="countdownOverlay" class="countdown-overlay">
+      <div class="countdown-lights">
+        <div id="cLight1" class="c-light"></div>
+        <div id="cLight2" class="c-light"></div>
+        <div id="cLight3" class="c-light"></div>
+      </div>
+      <div id="countdownText" class="countdown-text">3</div>
+      <div id="countdownSub" class="countdown-sub">SEGURE ACELERAR PARA LARGADA PERFEITA</div>
+    </div>
+
+    <!-- Caixa de Corrida (Posição, Progresso, Tempo) -->
+    <div id="raceBox" class="race-box">
+      <div class="race-top-row">
+        <div><span id="posVal" class="pos-val">6º</span><span class="pos-total"> / 6</span></div>
+        <span id="diffPill" class="diff-pill">MÉDIO</span>
+      </div>
+      <div class="race-meta">
+        <span id="raceDistLeft">4.00 km</span>
+        <span id="raceTimer">00:00.0</span>
+      </div>
+      <div class="race-prog-bg"><div id="raceProgFill" class="race-prog-fill"></div></div>
+      <div id="gapLine" class="gap-line">Prepare-se para largar</div>
+    </div>
+
+    <!-- Velocímetro -->
+    <div class="speed-box">
+      <div class="speed-top-row">
+        <span id="gearBadge" class="gear-badge">1ª</span>
+        <div id="speedVal" class="speed-val">0</div>
+      </div>
+      <div class="speed-unit">KM/H • NITRO</div>
+      <div id="machBadge" class="mach-badge">⚡ VELOCIDADE INFINITA</div>
+      <div class="nos-bar-bg"><div id="nosFill" class="nos-bar-fill"></div></div>
+    </div>
+
+    <div class="steer-pad">
+      <button id="btnLeft" class="ctrl-btn">◀</button>
+      <button id="btnRight" class="ctrl-btn">▶</button>
+    </div>
+
+    <div class="pedal-pad">
+      <div class="pedal-col">
+        <button id="btnNos" class="ctrl-btn ctrl-nos">NITRO</button>
+        <button id="btnDrift" class="ctrl-btn ctrl-drift">DRIFT</button>
+      </div>
+      <button id="btnGas" class="ctrl-btn ctrl-gas">ACELERAR</button>
+    </div>
+  </div>
+
+  <!-- Modal de Pódio / Resultado -->
+  <div id="resultModal" class="result-modal">
+    <div class="result-card">
+      <div id="resTrophy" class="result-trophy">🏆</div>
+      <div id="resTitle" class="result-title">1º LUGAR!</div>
+      <div id="resSub" class="result-sub">Tóquio Neon • 4 Faixas • Médio</div>
+      <div id="resReward" class="result-reward">💰 +$2.100</div>
+
+      <div class="result-grid">
+        <div class="res-stat">
+          <div class="res-stat-lbl">Tempo Total</div>
+          <div id="resTime" class="res-stat-val">01:12.4</div>
+        </div>
+        <div class="res-stat">
+          <div class="res-stat-lbl">Vel. Máxima</div>
+          <div id="resTopSpeed" class="res-stat-val">335 km/h</div>
+        </div>
+        <div class="res-stat">
+          <div class="res-stat-lbl">Raspões</div>
+          <div id="resNearMiss" class="res-stat-val">4</div>
+        </div>
+        <div class="res-stat">
+          <div class="res-stat-lbl">Recorde Pista</div>
+          <div id="resBestTime" class="res-stat-val">--:--.-</div>
+        </div>
+      </div>
+
+      <div id="resultStandings" class="result-standings"></div>
+
+      <div class="result-btns">
+        <button id="btnRaceAgain" class="res-btn primary">↻ Correr de Novo</button>
+        <button id="btnNextTrack" class="res-btn next">➡ Próxima Pista</button>
+        <button id="btnBackGarage" class="res-btn" style="grid-column: span 2;">🏠 Voltar para Garagem</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Painel Principal com 5 Abas -->
+  <div id="panel" class="panel">
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="tabCorrida">Corrida</button>
+      <button class="tab-btn" data-tab="tabPistas">Pistas</button>
+      <button class="tab-btn" data-tab="tabCarros">Carros</button>
+      <button class="tab-btn" data-tab="tabLoja">Loja</button>
+      <button class="tab-btn" data-tab="tabTunagem">Visual</button>
+    </div>
+
+    <!-- ABA 1: CORRIDA & DIFICULDADE -->
+    <div id="tabCorrida" class="tab-content active">
+      <div class="section">
+        <div class="stats-strip">
+          <span>🏆 Vitórias: <strong id="winsCount">0</strong></span>
+          <span>⏱️ Recorde: <strong id="bestTrackTime">--:--</strong></span>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="label-row"><span>Modo de Jogo</span><span id="modeSub">Contra 5 Rivais IA</span></div>
+        <div class="btn-group-2" id="gameModeGroup">
+          <button class="opt-btn selected" data-mode="race">🏁 Modo Corrida</button>
+          <button class="opt-btn" data-mode="free">🛣️ Passeio Livre</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="label-row"><span>Nível de Dificuldade</span><span id="diffSub">Piloto</span></div>
+        <div class="btn-group-4" id="difficultyGroup">
+          <button class="opt-btn diff-facil" data-diff="facil">Fácil</button>
+          <button class="opt-btn diff-medio selected" data-diff="medio">Médio</button>
+          <button class="opt-btn diff-dificil" data-diff="dificil">Difícil</button>
+          <button class="opt-btn diff-insano" data-diff="insano">Insano</button>
+        </div>
+        <div id="diffInfoBox" class="diff-info-box">
+          Rivais competitivos com Nitro ocasional • Tráfego moderado (6 carros).
+        </div>
+      </div>
+
+      <div class="section" id="raceDistSection">
+        <div class="label-row"><span>Distância da Corrida</span><span id="distSub">Padrão</span></div>
+        <div class="btn-group-3" id="raceDistGroup">
+          <button class="opt-btn" data-dist="2000">Sprint 2km</button>
+          <button class="opt-btn selected" data-dist="4000">Corrida 4km</button>
+          <button class="opt-btn" data-dist="7500">Endurance 7.5km</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <button id="btnStartFromMenu" class="cta-start">🏁 Iniciar Corrida Agora</button>
+      </div>
+    </div>
+
+    <!-- ABA 2: PISTAS & CENÁRIOS -->
+    <div id="tabPistas" class="tab-content">
+      <div class="section">
+        <div class="label-row"><span>Cenário / Cidade (8 Locais)</span><span id="citySub">Chuva & Neon</span></div>
+        <div class="btn-group-2" id="cityGroup">
+          <button class="opt-btn selected" data-city="tokyo">🌃 Tóquio Neon</button>
+          <button class="opt-btn" data-city="miami">🌴 Miami Sunset</button>
+          <button class="opt-btn" data-city="litoral">🏖️ Litoral Brasil</button>
+          <button class="opt-btn" data-city="sertao">🌵 Sertão Brutal</button>
+          <button class="opt-btn" data-city="autodromo">🏁 Autódromo Pro</button>
+          <button class="opt-btn" data-city="ponte">🌉 Ponte Cyber</button>
+          <button class="opt-btn" data-city="desert">🏜️ Canyon Route 66</button>
+          <button class="opt-btn" data-city="alps">❄️ Alpes Neve</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="label-row"><span>Traçado / Tipo de Pista (6 Layouts)</span></div>
+        <div class="btn-group-3" id="trackGroup">
+          <button class="opt-btn selected" data-track="expressa">4 Faixas</button>
+          <button class="opt-btn" data-track="rodovia6">6 Faixas Pro</button>
+          <button class="opt-btn" data-track="circuito">Circuito Zebras</button>
+          <button class="opt-btn" data-track="tunel">Túnel Neon</button>
+          <button class="opt-btn" data-track="avenida">2 Faixas</button>
+          <button class="opt-btn" data-track="serra">Serra Estreita</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="label-row"><span>Curvas Dinâmicas na Pista</span><span id="curvesDesc">Curvas Pro</span></div>
+        <div class="btn-group-3" id="curvesGroup">
+          <button class="opt-btn" data-curves="off">Retas</button>
+          <button class="opt-btn selected" data-curves="normal">Curvas Pro</button>
+          <button class="opt-btn" data-curves="intenso">Curvas Extremas</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="label-row"><span>Tráfego de Carros NPC</span><span id="trafficDesc">Ativado</span></div>
+        <button id="btnTrafficPanel" class="opt-btn selected" style="width:100%">🚗 Tráfego: LIGADO (Raspão +Nitro & +$50)</button>
+      </div>
+
+      <div class="section">
+        <div class="label-row"><span>Velocidade Infinita (Passeio Livre)</span><span id="infDesc">Limite Normal</span></div>
+        <button id="btnInfPanel" class="opt-btn" style="width:100%">Ativar Velocidade Infinita (Sem Limite + Nitro ∞)</button>
+      </div>
+    </div>
+
+    <!-- ABA 3: CARROS -->
+    <div id="tabCarros" class="tab-content">
+      <div class="section">
+        <div class="label-row"><span>Modelos 3D Esculpidos</span><span id="modelName">JDM Coupé</span></div>
+        <div class="btn-group-3" id="builtInCars">
+          <button class="opt-btn selected" data-car="jdm">JDM Coupé</button>
+          <button class="opt-btn" data-car="muscle">Muscle V8</button>
+          <button class="opt-btn" data-car="hyper">Hypercar</button>
+          <button class="opt-btn" data-car="cyber">Cyber SUV</button>
+          <button class="opt-btn" data-car="f1">Fórmula GT</button>
+          <button class="opt-btn" data-car="drift">Drift Spec</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="label-row"><span>Seus Arquivos .GLB (Pasta public/assets/)</span></div>
+        <div class="btn-group-3" id="glbCars">
+          <button class="opt-btn" data-car="carro1">Carro 1</button>
+          <button class="opt-btn" data-car="carro2">Carro 2</button>
+          <button class="opt-btn" data-car="carro3">Carro 3</button>
+        </div>
+        <div class="btn-group-2" style="margin-top:6px">
+          <label class="opt-btn" for="glbInput">📂 Abrir .GLB do Celular</label>
+          <button id="btnRotateModel" class="opt-btn">↻ Girar 90°</button>
+        </div>
+        <input type="file" id="glbInput" accept=".glb,.gltf" style="display:none" />
+      </div>
+    </div>
+
+    <!-- ABA 4: LOJA, PEÇAS & CÓDIGO -->
+    <div id="tabLoja" class="tab-content">
+      <div class="section">
+        <div class="stats-strip">
+          <span>💰 Saldo Atual: <strong id="shopMoneyVal" style="color:#ffd84d">$1.500</strong></span>
+          <span>⚡ Potência: <strong id="powerRatingVal">320 cv</strong></span>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="label-row"><span>Oficina de Peças (Upgrades)</span><span>Nível 1 → 5</span></div>
+        <div id="upgradesList"></div>
+      </div>
+
+      <div class="section">
+        <div class="label-row"><span>Loja de Moedas (Pacotes Offline)</span></div>
+        <div class="btn-group-3">
+          <button class="coin-pack" data-pack="bonus1">
+            <div class="coin-pack-amt">+$1.000</div>
+            <div class="coin-pack-sub">Patrocínio Rua</div>
+          </button>
+          <button class="coin-pack" data-pack="bonus2">
+            <div class="coin-pack-amt">+$2.500</div>
+            <div class="coin-pack-sub">Bônus Garagem</div>
+          </button>
+          <button class="coin-pack" data-pack="bonus3">
+            <div class="coin-pack-amt">+$5.000</div>
+            <div class="coin-pack-sub">Pacote Turbo</div>
+          </button>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="label-row"><span>Resgatar Código VIP</span><span>Crédito imediato</span></div>
+        <div class="redeem-row">
+          <input type="text" id="redeemInput" class="redeem-input" placeholder="Digite o código..." inputmode="numeric" />
+          <button id="btnRedeem" class="redeem-btn">Resgatar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ABA 5: VISUAL & GRÁFICOS -->
+    <div id="tabTunagem" class="tab-content">
+      <div class="section">
+        <div class="label-row"><span>Qualidade Gráfica (HD / Ultra)</span><span id="gfxSub">Ultra 6x HD</span></div>
+        <div class="btn-group-3" id="gfxGroup">
+          <button class="opt-btn" data-gfx="medio">Médio (60fps)</button>
+          <button class="opt-btn" data-gfx="alto">Alto HD</button>
+          <button class="opt-btn selected" data-gfx="ultra">Ultra 6x HD</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="label-row"><span>Pintura</span><span id="corHex">#ff003c</span></div>
+        <div class="color-row">
+          <button class="swatch" style="background:#ff003c" data-paint="#ff003c"></button>
+          <button class="swatch" style="background:#0066ff" data-paint="#0066ff"></button>
+          <button class="swatch" style="background:#7a00ff" data-paint="#7a00ff"></button>
+          <button class="swatch" style="background:#00e5a0" data-paint="#00e5a0"></button>
+          <button class="swatch" style="background:#ff9900" data-paint="#ff9900"></button>
+          <button class="swatch" style="background:#f5f5f5" data-paint="#f5f5f5"></button>
+          <button class="swatch" style="background:#14161c" data-paint="#14161c"></button>
+          <input type="color" id="paintPicker" value="#ff003c" />
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="label-row"><span>Acabamento</span></div>
+        <div class="btn-group-3" id="finishGroup">
+          <button class="opt-btn selected" data-finish="metalico">Metálico</button>
+          <button class="opt-btn" data-finish="fosco">Fosco</button>
+          <button class="opt-btn" data-finish="cromado">Cromado</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="label-row"><span>Neon (Underglow)</span></div>
+        <div class="toggle-row">
+          <button id="btnNeon" class="opt-btn selected" style="min-width:72px">Ligado</button>
+          <button class="swatch" style="background:#00f0ff" data-neon="#00f0ff"></button>
+          <button class="swatch" style="background:#ff00aa" data-neon="#ff00aa"></button>
+          <button class="swatch" style="background:#39ff14" data-neon="#39ff14"></button>
+          <button class="swatch" style="background:#ff5500" data-neon="#ff5500"></button>
+          <input type="color" id="neonPicker" value="#00f0ff" />
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="label-row"><span>Aerofólio</span></div>
+        <div class="btn-group-3" id="spoilerGroup">
+          <button class="opt-btn" data-spoiler="nenhum">Sem</button>
+          <button class="opt-btn" data-spoiler="ducktail">Ducktail</button>
+          <button class="opt-btn selected" data-spoiler="gt">GT Carbono</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="label-row"><span>Rodas</span></div>
+        <div class="btn-group-3" id="wheelGroup">
+          <button class="opt-btn" data-wheel="stock">Prata</button>
+          <button class="opt-btn selected" data-wheel="dourada">Dourada</button>
+          <button class="opt-btn" data-wheel="preta">Preta Sport</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="label-row"><span>Rebaixamento</span><span id="suspVal">Médio</span></div>
+        <input type="range" id="suspSlider" min="-0.14" max="0.08" step="0.01" value="-0.05" />
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "appId": "com.streettuning3d.race",
+  "appName": "Street Tuning 3D v5",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#05050a"
+  }
+}

@@ -1,0 +1,5 @@
+node_modules/
+dist/
+android/
+public/draco/
+.DS_Store
