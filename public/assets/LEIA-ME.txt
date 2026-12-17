@@ -1,0 +1,7 @@
+Coloque seus modelos 3D baixados (formato .glb) nesta pasta (public/assets/) com os nomes:
+- carro1.glb
+- carro2.glb
+- carro3.glb
+
+Quando o GitHub gerar o APK, esses carros serao empacotados dentro do app para funcionar 100% offline.
+Se algum modelo vier virado, toque em "Girar 90°" na aba Carros.
