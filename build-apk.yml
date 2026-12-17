@@ -1,0 +1,54 @@
+name: Build Android APK (100% Offline)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar código do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Configurar Java 17 (Android Gradle)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Instalar dependências (Three.js, Vite, Capacitor)
+        run: npm install
+
+      - name: Compilar bundle 100% offline (dist/)
+        run: npm run build
+
+      - name: Adicionar plataforma Android e sincronizar Capacitor
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Configurar Tela Cheia Imersiva no Android
+        run: node scripts/configure-android-fullscreen.mjs
+
+      - name: Compilar APK Debug
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Publicar APK para download (Artifact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Street-Tuning-3D-v5.1-Offline-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
